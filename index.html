@@ -1,0 +1,771 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a35">
+<title>AI Anyaman Scanner</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#eef2f8;
+  color:#17233c;
+}
+header{
+  background:linear-gradient(135deg,#101a35,#244b83);
+  color:white;
+  padding:22px 18px;
+  text-align:center;
+}
+header h1{margin:0;font-size:22px}
+header p{font-size:12px;color:#dce8ff}
+.container{
+  max-width:650px;
+  margin:auto;
+  padding:15px;
+}
+.card{
+  background:white;
+  border-radius:17px;
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 4px 16px #17233c12;
+}
+label{
+  font-size:13px;
+  font-weight:bold;
+  display:block;
+  margin-bottom:8px;
+}
+input{
+  width:100%;
+  padding:13px;
+  border:1px solid #ccd5e4;
+  border-radius:10px;
+  font-size:16px;
+}
+.camera{
+  position:relative;
+  background:#101a35;
+  border-radius:15px;
+  overflow:hidden;
+  aspect-ratio:4/3;
+}
+video{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.frame{
+  position:absolute;
+  inset:12%;
+  border:2px solid #38e6a0;
+  border-radius:12px;
+  pointer-events:none;
+}
+.camera-status{
+  position:absolute;
+  bottom:10px;
+  left:10px;
+  right:10px;
+  padding:10px;
+  color:white;
+  background:#101a35cc;
+  border-radius:8px;
+  font-size:12px;
+  text-align:center;
+}
+button{
+  border:0;
+  border-radius:10px;
+  padding:13px;
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+}
+.primary{
+  background:#1d4ed8;
+  color:white;
+  width:100%;
+}
+.secondary{
+  background:#e7eefc;
+  color:#1d4ed8;
+}
+.success{
+  background:#087b54;
+  color:white;
+  width:100%;
+}
+button:disabled{opacity:.5}
+.actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:12px;
+}
+.status{
+  padding:12px;
+  border-radius:10px;
+  font-size:13px;
+  background:#edf3ff;
+  margin-top:12px;
+}
+.result{
+  display:none;
+}
+.total{
+  text-align:center;
+  padding:20px;
+  background:linear-gradient(135deg,#10234b,#2863ad);
+  border-radius:14px;
+  color:white;
+}
+.total strong{
+  font-size:43px;
+  display:block;
+}
+.score-row{
+  display:grid;
+  grid-template-columns:1fr 85px;
+  gap:10px;
+  align-items:center;
+  padding:9px 0;
+  border-bottom:1px solid #e9edf4;
+  font-size:13px;
+}
+.score-row input{
+  text-align:center;
+  padding:9px;
+  font-weight:bold;
+}
+.feedback{
+  background:#f0f5ff;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.5;
+  margin-top:10px;
+}
+.badge{
+  display:inline-block;
+  background:#dff7eb;
+  color:#087b54;
+  padding:6px 10px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:bold;
+}
+.small{
+  font-size:11px;
+  color:#718096;
+  line-height:1.5;
+}
+#loading{
+  display:none;
+  text-align:center;
+  padding:15px;
+}
+footer{
+  text-align:center;
+  font-size:11px;
+  color:#8993a5;
+  padding:15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>AI ANYAMAN SCANNER</h1>
+  <p>Penilaian Otomatis Karya Anyaman Kertas</p>
+  <span class="badge">KELAS VI SEKOLAH DASAR</span>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <label>NAMA SISWA</label>
+    <input id="studentName"
+      placeholder="Masukkan nama siswa yang berkarya">
+
+    <p class="small">
+      Pastikan nama siswa sesuai dengan karya yang sedang
+      diarahkan ke kamera.
+    </p>
+  </div>
+
+  <div class="card">
+    <label>KAMERA PEMINDAI KARYA</label>
+
+    <div class="camera">
+      <video id="video" autoplay muted playsinline></video>
+      <div class="frame"></div>
+      <div class="camera-status" id="cameraStatus">
+        Kamera belum aktif
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="startBtn"
+        onclick="startCamera()">
+        AKTIFKAN KAMERA
+      </button>
+
+      <button class="secondary" onclick="stopCamera()">
+        MATIKAN KAMERA
+      </button>
+    </div>
+
+    <div class="status" id="status">
+      Silakan aktifkan kamera untuk memulai.
+    </div>
+
+    <p class="small">
+      Letakkan karya di tengah bingkai. Tunggu hingga gambar
+      stabil. Ketika kamera diarahkan ke karya lain, sistem
+      akan mendeteksi perubahan dan memulai penilaian baru.
+    </p>
+  </div>
+
+  <div id="loading" class="card">
+    <strong>AI sedang menganalisis karya...</strong>
+    <p class="small">
+      Mohon tunggu beberapa saat. Jangan pindahkan kamera.
+    </p>
+  </div>
+
+  <div id="result" class="card result">
+    <h3>HASIL PENILAIAN AI</h3>
+
+    <div class="total">
+      <span>TOTAL NILAI</span>
+      <strong id="total">0</strong>
+      <span id="predikat">-</span>
+    </div>
+
+    <h4>Rincian Penilaian</h4>
+
+    <div class="score-row">
+      <span>Ketepatan Pola</span>
+      <input type="number" id="pola" min="0" max="25"
+        oninput="recalculate()">
+    </div>
+
+    <div class="score-row">
+      <span>Kerapian</span>
+      <input type="number" id="rapi" min="0" max="25"
+        oninput="recalculate()">
+    </div>
+
+    <div class="score-row">
+      <span>Kreativitas</span>
+      <input type="number" id="kreatif" min="0" max="25"
+        oninput="recalculate()">
+    </div>
+
+    <div class="score-row">
+      <span>Kerapatan Visual</span>
+      <input type="number" id="rapat" min="0" max="25"
+        oninput="recalculate()">
+    </div>
+
+    <div class="feedback">
+      <strong>Kelebihan Karya</strong>
+      <p id="kelebihan"></p>
+    </div>
+
+    <div class="feedback">
+      <strong>Saran Perbaikan</strong>
+      <p id="saran"></p>
+    </div>
+
+    <p class="small">
+      Periksa dan sesuaikan skor jika diperlukan sebelum
+      menyimpan nilai akhir.
+    </p>
+
+    <button class="success" id="saveBtn"
+      onclick="saveResult()">
+      KONFIRMASI & SIMPAN NILAI
+    </button>
+
+    <button class="secondary"
+      style="width:100%;margin-top:10px"
+      onclick="continueScanning()">
+      BATAL / LANJUTKAN PEMINDAIAN
+    </button>
+  </div>
+
+  <div class="card">
+    <strong>Petunjuk Penggunaan</strong>
+    <ol class="small">
+      <li>Masukkan nama siswa.</li>
+      <li>Aktifkan kamera belakang HP.</li>
+      <li>Arahkan kamera ke hasil anyaman.</li>
+      <li>Tunggu proses deteksi dan analisis AI.</li>
+      <li>Periksa skor dan komentar AI.</li>
+      <li>Konfirmasi untuk menyimpan nilai.</li>
+      <li>Ganti nama siswa dan arahkan kamera ke karya berikutnya.</li>
+    </ol>
+  </div>
+
+</div>
+
+<footer>
+  AI ANYAMAN SCANNER • SISTEM PENILAIAN BERBANTUAN AI
+</footer>
+
+<!-- Canvas analisis gambar -->
+<canvas id="workCanvas" width="640" height="480"
+  style="display:none"></canvas>
+
+<script>
+/************************************************
+ * KONFIGURASI
+ ************************************************/
+
+// GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxC7Np8icU0o3Vs1b6JXTpaI587dtBZk1K_Bz_C2uhCswV7oulPCoXAtXn_wjxWAjeqzQ/exec';
+
+const video = document.getElementById('video');
+const canvas = document.getElementById('workCanvas');
+const ctx = canvas.getContext('2d', {
+  willReadFrequently:true
+});
+
+let stream = null;
+let running = false;
+let scanning = false;
+let busy = false;
+let paused = false;
+
+let previousSignature = null;
+let lastAnalyzedSignature = null;
+let stableCount = 0;
+let lastScanTime = 0;
+
+let currentAssessment = null;
+
+/************************************************
+ * KOMUNIKASI DENGAN APPS SCRIPT
+ ************************************************/
+
+function sendToServer(data, callback) {
+  if (GAS_URL.indexOf('https://') !== 0 ||
+      GAS_URL.includes('https://script.google.com/macros/s/AKfycbxC7Np8icU0o3Vs1b6JXTpaI587dtBZk1K_Bz_C2uhCswV7oulPCoXAtXn_wjxWAjeqzQ/exec')) {
+    alert('URL Google Apps Script belum diatur.');
+    return;
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.name = 'request_' + Date.now();
+  iframe.style.display = 'none';
+  document.body.appendChild(iframe);
+
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = GAS_URL;
+  form.target = iframe.name;
+  form.style.display = 'none';
+
+  const input = document.createElement('input');
+  input.type = 'hidden';
+  input.name = 'payload';
+  input.value = JSON.stringify(data);
+
+  form.appendChild(input);
+  document.body.appendChild(form);
+
+  const handler = function(event) {
+    if (event.data &&
+        event.data.type === 'ANYAMAN_RESPONSE') {
+      window.removeEventListener('message', handler);
+      callback(event.data.payload);
+
+      setTimeout(function() {
+        iframe.remove();
+        form.remove();
+      }, 1000);
+    }
+  };
+
+  window.addEventListener('message', handler);
+
+  form.submit();
+
+  setTimeout(function() {
+    window.removeEventListener('message', handler);
+    iframe.remove();
+    form.remove();
+    callback({
+      success:false,
+      message:'Waktu respons server habis. Silakan coba lagi.'
+    });
+  }, 90000);
+}
+
+/************************************************
+ * AKTIFKAN KAMERA
+ ************************************************/
+
+async function startCamera() {
+  try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error(
+        'Browser tidak mendukung kamera langsung. Gunakan browser HP melalui HTTPS.'
+      );
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{
+        facingMode:{ideal:'environment'},
+        width:{ideal:1280},
+        height:{ideal:720}
+      },
+      audio:false
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    running = true;
+    paused = false;
+    busy = false;
+    previousSignature = null;
+    lastAnalyzedSignature = null;
+    stableCount = 0;
+
+    setStatus(
+      'Kamera aktif. Arahkan ke karya anyaman.',
+      'cameraStatus'
+    );
+
+    document.getElementById('startBtn').disabled = true;
+
+    if (!scanning) {
+      scanning = true;
+      scanLoop();
+    }
+
+  } catch (err) {
+    alert('Tidak dapat membuka kamera: ' + err.message);
+  }
+}
+
+function stopCamera() {
+  running = false;
+  scanning = false;
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.srcObject = null;
+
+  document.getElementById('startBtn').disabled = false;
+  setStatus('Kamera dimatikan.', 'cameraStatus');
+}
+
+/************************************************
+ * DETEKSI PERUBAHAN OBJEK
+ ************************************************/
+
+function getSignature() {
+  if (video.readyState < 2) return null;
+
+  ctx.drawImage(video, 0, 0, 160, 120);
+
+  const pixels = ctx.getImageData(0,0,160,120).data;
+  const result = [];
+
+  // Sampel piksel untuk membandingkan gambar
+  for (let y=2; y<120; y+=5) {
+    for (let x=2; x<160; x+=5) {
+      const i = (y*160+x)*4;
+
+      const gray =
+        (pixels[i]*0.299 +
+         pixels[i+1]*0.587 +
+         pixels[i+2]*0.114);
+
+      result.push(gray);
+    }
+  }
+
+  return result;
+}
+
+function difference(a,b) {
+  if (!a || !b || a.length !== b.length) return 999;
+
+  let sum = 0;
+
+  for (let i=0;i<a.length;i++) {
+    sum += Math.abs(a[i]-b[i]);
+  }
+
+  return sum/a.length;
+}
+
+async function scanLoop() {
+  if (!running) {
+    scanning = false;
+    return;
+  }
+
+  if (!busy && !paused && video.readyState >= 2) {
+    const signature = getSignature();
+
+    if (signature && previousSignature) {
+      const movement = difference(
+        signature,previousSignature
+      );
+
+      if (movement < 3.5) {
+        stableCount++;
+      } else {
+        stableCount = 0;
+      }
+
+      const changed = lastAnalyzedSignature === null ||
+        difference(signature,lastAnalyzedSignature) > 10;
+
+      const ready =
+        stableCount >= 4 &&
+        changed &&
+        Date.now()-lastScanTime > 7000;
+
+      if (ready) {
+        lastAnalyzedSignature = signature;
+        lastScanTime = Date.now();
+        stableCount = 0;
+
+        analyzeCurrentFrame();
+      }
+    }
+
+    previousSignature = signature;
+  }
+
+  setTimeout(scanLoop,500);
+}
+
+/************************************************
+ * KIRIM FOTO KE AI
+ ************************************************/
+
+function analyzeCurrentFrame() {
+  if (busy || paused) return;
+
+  const name = document.getElementById('studentName')
+    .value.trim();
+
+  if (!name) {
+    setStatus('Masukkan nama siswa sebelum memulai penilaian.',
+      'status');
+    return;
+  }
+
+  busy = true;
+
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+
+  setStatus('Mendeteksi dan menganalisis karya...', 'status');
+  setStatus('AI sedang bekerja...', 'cameraStatus');
+
+  const photo = document.createElement('canvas');
+  photo.width = 640;
+  photo.height = 480;
+
+  const pctx = photo.getContext('2d');
+
+  pctx.drawImage(video,0,0,640,480);
+
+  const dataUrl = photo.toDataURL('image/jpeg',0.72);
+  const base64 = dataUrl.split(',')[1];
+
+  sendToServer({
+    action:'evaluate',
+    image:base64,
+    mimeType:'image/jpeg'
+  },function(response) {
+
+    document.getElementById('loading').style.display = 'none';
+    busy = false;
+
+    if (!response.success) {
+      setStatus(response.message || 'Analisis gagal.', 'status');
+      return;
+    }
+
+    const a = response.data;
+
+    if (!a.valid_work) {
+      setStatus(
+        a.photo_note || 'Karya belum dapat dinilai. Arahkan kamera kembali.',
+        'status'
+      );
+      return;
+    }
+
+    currentAssessment = a;
+    displayResult(a);
+
+    paused = true;
+
+    setStatus('Analisis selesai. Periksa hasil penilaian.',
+      'cameraStatus');
+  });
+}
+
+/************************************************
+ * TAMPILKAN HASIL PENILAIAN
+ ************************************************/
+
+function displayResult(a) {
+  document.getElementById('result').style.display = 'block';
+
+  document.getElementById('pola').value = a.ketepatan_pola;
+  document.getElementById('rapi').value = a.kerapian;
+  document.getElementById('kreatif').value = a.kreativitas;
+  document.getElementById('rapat').value = a.kerapatan_visual;
+
+  document.getElementById('kelebihan').textContent =
+    a.kelebihan || '-';
+
+  document.getElementById('saran').textContent =
+    a.saran || '-';
+
+  recalculate();
+
+  document.getElementById('result').scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
+}
+
+function recalculate() {
+  const values = [
+    Number(document.getElementById('pola').value),
+    Number(document.getElementById('rapi').value),
+    Number(document.getElementById('kreatif').value),
+    Number(document.getElementById('rapat').value)
+  ];
+
+  const total = values.reduce((a,b)=>a+b,0);
+
+  document.getElementById('total').textContent = total;
+
+  let predikat = 'Perlu Pendampingan';
+
+  if (total >= 90) predikat = 'Sangat Baik';
+  else if (total >= 80) predikat = 'Baik';
+  else if (total >= 70) predikat = 'Cukup';
+  else if (total >= 60) predikat = 'Perlu Bimbingan';
+
+  document.getElementById('predikat').textContent = predikat;
+}
+
+/************************************************
+ * SIMPAN NILAI
+ ************************************************/
+
+function saveResult() {
+  if (!currentAssessment) return;
+
+  const name = document.getElementById('studentName')
+    .value.trim();
+
+  if (!name) {
+    alert('Nama siswa harus diisi.');
+    return;
+  }
+
+  const values = [
+    document.getElementById('pola').value,
+    document.getElementById('rapi').value,
+    document.getElementById('kreatif').value,
+    document.getElementById('rapat').value
+  ].map(Number);
+
+  if (values.some(v =>
+      !Number.isInteger(v) || v<0 || v>25)) {
+    alert('Setiap skor harus berupa angka 0 sampai 25.');
+    return;
+  }
+
+  currentAssessment.ketepatan_pola = values[0];
+  currentAssessment.kerapian = values[1];
+  currentAssessment.kreativitas = values[2];
+  currentAssessment.kerapatan_visual = values[3];
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'MENYIMPAN...';
+
+  sendToServer({
+    action:'save',
+    studentName:name,
+    assessment:currentAssessment
+  },function(response) {
+
+    btn.disabled = false;
+    btn.textContent = 'KONFIRMASI & SIMPAN NILAI';
+
+    if (!response.success) {
+      alert(response.message || 'Gagal menyimpan nilai.');
+      return;
+    }
+
+    alert(
+      'Nilai berhasil disimpan!\n' +
+      'Nama: ' + name + '\n' +
+      'Total: ' + response.data.total
+    );
+
+    document.getElementById('result').style.display = 'none';
+
+    currentAssessment = null;
+    paused = false;
+
+    setStatus(
+      'Nilai tersimpan. Ganti nama siswa dan arahkan kamera ke karya berikutnya.',
+      'status'
+    );
+
+    setStatus('Siap mendeteksi karya berikutnya.', 'cameraStatus');
+  });
+}
+
+/************************************************
+ * LANJUTKAN PEMINDAIAN
+ ************************************************/
+
+function continueScanning() {
+  document.getElementById('result').style.display = 'none';
+
+  currentAssessment = null;
+  paused = false;
+  busy = false;
+  stableCount = 0;
+
+  setStatus('Menunggu karya berikutnya...', 'status');
+}
+
+function setStatus(text,id) {
+  document.getElementById(id).textContent = text;
+}
+</script>
+
+</body>
+</html>
