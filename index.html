@@ -472,7 +472,7 @@ button:disabled {
 /************************************************************
  * KONFIGURASI WAJIB
  ************************************************************/
-const GAS_URL = 'TEMPEL_URL_APPS_SCRIPT_ANDA';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwloLLMQKpmUacadiNFjOEJ06ylCdJMbLVZW0Mo0ht1wX1-UkRRmrizm7hLCduEKhVF/exec';
 
 /************************************************************
  * ELEMEN HALAMAN
@@ -663,7 +663,7 @@ function retakePhoto() {
 function sendToServer(payload) {
   return new Promise((resolve, reject) => {
     if (!GAS_URL || GAS_URL.indexOf('/exec') === -1 ||
-        GAS_URL.indexOf('TEMPEL_URL') >= 0) {
+        GAS_URL.indexOf('Thttps://script.google.com/macros/s/AKfycbwloLLMQKpmUacadiNFjOEJ06ylCdJMbLVZW0Mo0ht1wX1-UkRRmrizm7hLCduEKhVF/exec') >= 0) {
       reject(new Error('URL Apps Script belum dipasang pada index.html.'));
       return;
     }
